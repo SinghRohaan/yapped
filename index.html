@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Yapped: how much did you talk to AI this year?</title>
+<meta name="description" content="Spotify Wrapped for your Claude and ChatGPT chats. Runs in your browser; your chats never leave your device." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,600..800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="bar">
+  <a class="logo" href="./">yapp<i>ed</i></a>
+  <nav><a href="https://github.com/SinghRohaan/yapped">Source on GitHub</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>How much did you yap at AI this year?</h1>
+      <p>Drop in your Claude or ChatGPT export. We'll text you back your year: how much you typed, when you couldn't sleep, and which chat got out of hand.</p>
+      <p class="privacy">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        Runs in your browser. Your chats never leave your device.
+      </p>
+    </div>
+    <div class="demo" aria-hidden="true">
+      <div class="thread">
+        <div class="msg you">be honest. how much did I use you this year</div>
+        <div class="msg ai">You sent me<span class="big"><mark>4,312</mark></span>messages. 38 of them just said "please".</div>
+        <div class="msg you">delete this</div>
+        <div class="msg ai typing"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="composer-wrap">
+      <div class="composer" id="composer">
+        <label class="attach" for="file" title="Attach conversations.json" aria-label="Attach conversations.json">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 11.5 12.6 20a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6L15 7.3"/></svg>
+        </label>
+        <input type="file" id="file" accept=".json,application/json" hidden />
+        <span class="field" id="field">Attach or drop your conversations.json</span>
+        <button class="send" id="send" disabled><span class="long">Get my </span>Wrapped</button>
+      </div>
+      <div class="below">
+        <button class="linkish" id="sample">Try it with sample chats</button>
+        <button class="linkish" id="howBtn" aria-expanded="false" aria-controls="how">Where do I get my export?</button>
+      </div>
+      <p class="err" id="err" role="alert" hidden></p>
+    </div>
+    <div class="help" id="how" hidden>
+      <ol>
+        <li><b>Claude:</b> Settings → Privacy → Export data. You'll get an email; unzip the download and use <code>conversations.json</code>.</li>
+        <li><b>ChatGPT:</b> Settings → Data controls → Export data. Unzip it and use <code>conversations.json</code>.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="results" id="results" hidden aria-live="polite">
+    <p class="results-head" id="resultsHead"></p>
+    <div class="thread" id="thread"></div>
+    <button class="send again" id="again" hidden>Try another file</button>
+  </section>
+</main>
+
+<footer>Built in public by <a href="https://github.com/SinghRohaan">@SinghRohaan</a>, who talks to Claude most of the time.</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

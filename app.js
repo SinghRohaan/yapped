@@ -1,4 +1,4 @@
-import { normalise, basics } from './parse.js';
+import { normalise, basics, rhythm, streak, manners } from './parse.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('en-IN');
@@ -32,8 +32,28 @@ async function readFile(f) {
   }
 }
 
+const hourLabel = h => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const WEEK = [1, 2, 3, 4, 5, 6, 0]; // show Monday first
+const plural = (n, one, many = one + 's') => `${fmt(n)} ${n === 1 ? one : many}`;
+const short = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+// a small bar chart that lives inside an AI bubble; one series, peak in full cobalt
+function bars(values, labels, ticks, peak, desc) {
+  const max = Math.max(...values, 1);
+  const cols = values.map((v, i) =>
+    `<span class="col${i === peak ? ' peak' : ''}${v ? '' : ' zero'}" style="--h:${(v / max * 100).toFixed(1)}%" title="${labels[i]}: ${plural(v, 'message')}"></span>`).join('');
+  const axis = ticks.map(([i, t]) => `<span style="grid-column:${i + 1}"${i === peak ? ' class="on"' : ''}>${t}</span>`).join('');
+  const table = values.map((v, i) => `${labels[i]} ${v}`).join(', ');
+  return `<div class="chart" style="--n:${values.length}">
+    <div class="bars" role="img" aria-label="${desc}. ${table}.">${cols}</div>
+    <div class="axis" aria-hidden="true">${axis}</div></div>`;
+}
+
+const big = v => `<span class="big"><mark>${v}</mark></span>`;
+
 // a script of messages: the AI "texts you" your Wrapped
-function script(b, name) {
+function script(b, name, r, s, p) {
   const ratio = b.userWords ? Math.round(b.aiWords / b.userWords) : 0;
   const avg = b.conversations ? ((b.userMsgs + b.aiMsgs) / b.conversations).toFixed(1) : '0';
   const lines = [
@@ -47,7 +67,39 @@ function script(b, name) {
     lines.push(['you', 'which chat got out of hand']);
     lines.push(['ai', `"${esc(b.longest.title)}". It went <span class="big"><mark>${fmt(b.longest.messages)}</mark></span>messages deep.`]);
   }
-  lines.push(['ai', 'More stats arrive tomorrow. Yapped is being built in public, one day at a time.']);
+
+  if (r.total) {
+    const hourNames = r.hours.map((_, h) => hourLabel(h));
+    lines.push(['you', 'when do I even do this']);
+    const tied = r.hours.findIndex((v, h) => h !== r.peakHour && v === r.hours[r.peakHour]);
+    lines.push(['ai', `Your busiest hour is${big(hourLabel(r.peakHour))}That's when ${plural(r.hours[r.peakHour], 'message')} went out${tied >= 0 ? ` (${hourLabel(tied)} tied it)` : ''}.`
+      + bars(r.hours, hourNames, [[0, '12am'], [6, '6am'], [12, '12pm'], [18, '6pm']], r.peakHour, 'Messages by hour of day')]);
+    const week = WEEK.map(d => r.weekdays[d]);
+    lines.push(['ai', `And your busiest day is${big(DAYS[r.peakDay])}`
+      + bars(week, WEEK.map(d => DAYS[d]), WEEK.map((d, i) => [i, DAYS[d][0]]), WEEK.indexOf(r.peakDay), 'Messages by day of week')]);
+
+    if (r.late >= 5 && r.lateShare >= 0.1) {
+      lines.push(['you', 'and the late nights?']);
+      lines.push(['ai', `<span class="badge">3am yapper</span>${big(Math.round(r.lateShare * 100) + '%')}of your messages went out between midnight and 5am. Go to bed.`]);
+    } else if (r.late) {
+      lines.push(['ai', `Only ${plural(r.late, 'message')} after midnight. You mostly sleep. Respect.`]);
+    }
+  }
+
+  if (s.days) {
+    lines.push(['you', 'do I have a streak at least']);
+    lines.push(['ai', s.days > 1
+      ? `Your longest streak:${big(s.days + ' days')}in a row, ${short(s.start)} to ${short(s.end)}. You showed up on ${fmt(s.activeDays)} days in total.`
+      : `Longest streak:${big('1 day')}You never chatted two days running. Healthy, honestly.`]);
+  }
+
+  const politeness = p.please + p.thanks + p.sorry;
+  lines.push(['you', 'am I at least polite']);
+  lines.push(['ai', `You said "please"${big(fmt(p.please))}${p.please === 1 ? 'time' : 'times'}.`
+    + `<span class="trio"><span><b>${fmt(p.thanks)}</b>thanks</span><span><b>${fmt(p.sorry)}</b>sorry</span></span>`
+    + (politeness === 0 ? 'Not a single one. Noted.' : p.sorry === 0 ? 'Never once said sorry, though. Iconic.' : 'Very well brought up.')]);
+
+  lines.push(['ai', 'Tomorrow this turns into swipeable slides. Yapped is being built in public, one day at a time.']);
   return lines;
 }
 
@@ -92,7 +144,7 @@ function run() {
   $('results').hidden = false;
   $('again').hidden = true;
   window.scrollTo({ top: $('results').offsetTop - 20, behavior: reduced ? 'auto' : 'smooth' });
-  play(script(b, name), name);
+  play(script(b, name, rhythm(parsed), streak(parsed), manners(parsed)), name);
 }
 
 $('file').addEventListener('change', e => e.target.files[0] && readFile(e.target.files[0]));

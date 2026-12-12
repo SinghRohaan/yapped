@@ -121,6 +121,31 @@ a { color: inherit; }
 .results-head { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 20px; }
 .again { display: block; margin: 32px auto 0; }
 
+/* ---------- charts inside a bubble ---------- */
+.msg:has(.chart) { width: 100%; max-width: 440px; }
+.chart { margin: 14px 0 2px; }
+.bars, .axis { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); column-gap: 2px; }
+.bars { height: 88px; align-items: end; border-bottom: 1px solid var(--line); }
+.col { height: max(var(--h), 3px); background: #c9cfff; border-radius: 4px 4px 0 0; }
+.col.peak { background: var(--cobalt); }
+.col.zero { background: var(--line); height: 2px; }
+.axis { margin-top: 6px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.axis span { white-space: nowrap; }
+.axis .on { color: var(--ink); font-weight: 600; }
+.chart[style*="--n:7"] .axis span { text-align: center; }
+.chart[style*="--n:7"] .bars { column-gap: 6px; }
+.chart[style*="--n:7"] .axis { column-gap: 6px; }
+
+.badge {
+  display: inline-block; margin-bottom: 4px;
+  background: var(--ink); color: #fff;
+  font: 700 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase;
+  padding: 6px 9px 5px; border-radius: 999px;
+}
+.trio { display: flex; gap: 22px; margin: 4px 0 10px; }
+.trio span { display: flex; align-items: baseline; gap: 6px; color: var(--muted); font-size: 14px; }
+.trio b { font: 800 28px/1 var(--display); letter-spacing: -0.03em; color: var(--ink); }
+
 footer { max-width: 1120px; margin: 0 auto; padding: 72px 24px 40px; font-size: 13px; color: var(--muted); }
 
 [hidden] { display: none !important; }

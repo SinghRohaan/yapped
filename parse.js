@@ -133,3 +133,94 @@ export function manners(parsed) {
   }
   return out;
 }
+
+// ---------- Day 3: topics, opening line, personality ----------
+
+// Simple keyword buckets matched against each chat's title + first message.
+// A chat can land in more than one bucket ("fix my resume" is career *and* writing).
+export const TOPICS = {
+  code: /\b(code|coding|bug|debug\w*|error|regex|react|useeffect|javascript|js|typescript|python|sql|css|html|api|function|git|deploy\w*|script|compile\w*|npm|docker|database)\b/i,
+  career: /\b(resume|cv|cover letter|job|jobs|interview\w*|manager|boss|linkedin|salary|promotion|hiring|recruiter|career|appraisal|offer letter)\b/i,
+  writing: /\b(write|writing|rewrite|draft|email|post|essay|blog|caption|tone|proofread|reword|less cringe|bullet points)\b/i,
+  travel: /\b(trip|travel\w*|flight\w*|hotel\w*|itinerary|visa|goa|vacation|holiday|packing|airport)\b/i,
+  food: /\b(recipe\w*|cook\w*|food|chai|coffee|tea|calorie\w*|diet|meal\w*|restaurant\w*|bake|baking|protein)\b/i,
+  money: /\b(money|budget\w*|invest\w*|tax|taxes|stocks?|loan|savings|pitch deck|vc|vcs|funding|startup|pricing|revenue)\b/i,
+  learning: /\b(explain\w*|learn\w*|understand|eli5|like i'?m 5|summari[sz]e|study|exam|course|transformers?|what is|how does)\b/i,
+};
+
+const firstUser = c => c.messages.find(m => m.role === 'user' && m.text.trim());
+
+export function topics({ convos }) {
+  const counts = Object.fromEntries(Object.keys(TOPICS).map(k => [k, 0]));
+  let tagged = 0;
+  for (const c of convos) {
+    const text = `${c.title} ${firstUser(c)?.text.slice(0, 600) || ''}`;
+    let hit = false;
+    for (const k in TOPICS) if (TOPICS[k].test(text)) { counts[k]++; hit = true; }
+    if (hit) tagged++;
+  }
+  const top = Object.entries(counts)
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, count]) => ({ name, count }));
+  return { top, tagged, total: convos.length };
+}
+
+// Most common way you start a chat: first 3 words of your first message,
+// stretched to 4 when the 3rd word is filler ("what is the" -> "what is the best")
+// and the longer phrase is just as common.
+const FILLER = new Set(['a', 'an', 'the', 'to', 'me', 'you', 'my', 'i', 'it', 'is', 'of', 'for', 'with', 'this', 'please', 'help', 'can', 'do', 'how', 'what']);
+const openerWords = s => s.toLowerCase().replace(/[^\p{L}\p{N}'\s]/gu, ' ').split(/\s+/).filter(Boolean);
+
+export function opener({ convos }) {
+  const starts = convos.map(firstUser).filter(Boolean).map(m => openerWords(m.text));
+  const best = n => {
+    const tally = new Map();
+    for (const w of starts) if (w.length >= n) {
+      const k = w.slice(0, n).join(' ');
+      tally.set(k, (tally.get(k) || 0) + 1);
+    }
+    let top = null;
+    for (const [phrase, count] of tally) if (!top || count > top.count) top = { phrase, count };
+    return top;
+  };
+  const three = best(3), four = best(4);
+  const stretch = three && four && four.count === three.count && four.phrase.startsWith(three.phrase + ' ') && FILLER.has(three.phrase.split(' ')[2]);
+  const pick = stretch ? four : three;
+  return pick && pick.count > 1 ? { ...pick, chats: starts.length } : null;
+}
+
+// A playful label from the stats. First rule that fits wins, most specific first.
+const TOPIC_PERSONAS = {
+  code: ['The Bug Whisperer', 'Most of your chats were code. Your AI is basically a rubber duck that talks back.'],
+  career: ['The LinkedIn Strategist', 'Resumes, managers, offers. You treat your AI like a career coach on retainer.'],
+  writing: ['The Ghostwriter’s Boss', 'You bring the drafts, it does the rewrites. A healthy working relationship.'],
+  travel: ['The Itinerary Maximalist', 'Every trip gets a plan. Every plan gets a second opinion.'],
+  food: ['The Snack Philosopher', 'A worrying number of your big questions were about what to eat or drink.'],
+  money: ['The Spreadsheet Dreamer', 'Pitch decks, budgets, money moves. You’re building something, apparently.'],
+  learning: ['The Eternal Student', 'You mostly asked it to explain things. Curiosity looks good on you.'],
+};
+
+export function personality({ b, r, s, p, t }) {
+  const perMsg = b.userMsgs ? b.userWords / b.userMsgs : 0;
+  const polite = b.userMsgs ? (p.please + p.thanks + p.sorry) / b.userMsgs : 0;
+  const topTopic = t.top[0]?.name;
+  if (r.lateShare >= 0.2 && topTopic === 'code')
+    return { label: 'The Midnight Debugger', why: `${Math.round(r.lateShare * 100)}% of your messages went out after midnight, and code was your top topic.` };
+  if (r.lateShare >= 0.25)
+    return { label: 'The 3am Philosopher', why: `${Math.round(r.lateShare * 100)}% of your messages went out after midnight. The big questions hit different at 3am.` };
+  if (polite >= 0.35)
+    return { label: 'Polite to a Fault', why: `Roughly one "please", "thanks" or "sorry" for every ${Math.max(1, Math.round(1 / polite))} messages. Your AI feels very respected.` };
+  if (b.userMsgs >= 10 && perMsg <= 5)
+    return { label: 'The One-Word Prompter', why: `You average ${perMsg.toFixed(1)} words a message. Efficient. Slightly terrifying.` };
+  if (perMsg >= 80)
+    return { label: 'The Novelist', why: `You average ${Math.round(perMsg)} words a message. Your prompts have chapters.` };
+  if (s.days >= 14)
+    return { label: 'The Daily Regular', why: `${s.days} days in a row. Your AI knows your schedule better than your friends do.` };
+  if (topTopic) {
+    const [label, why] = TOPIC_PERSONAS[topTopic];
+    return { label, why };
+  }
+  return { label: 'The Generalist', why: 'No single obsession. You ask about a bit of everything.' };
+}

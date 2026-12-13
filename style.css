@@ -146,6 +146,28 @@ a { color: inherit; }
 .trio span { display: flex; align-items: baseline; gap: 6px; color: var(--muted); font-size: 14px; }
 .trio b { font: 800 28px/1 var(--display); letter-spacing: -0.03em; color: var(--ink); }
 
+/* topic reply chips: sit under the AI bubble like suggested replies */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; max-width: 82%; margin: 2px 0 4px; }
+.chips.arrive { animation: none; }
+.chip {
+  display: inline-flex; align-items: baseline; gap: 8px;
+  padding: 8px 14px 8px 16px; border-radius: 999px;
+  background: transparent; color: var(--cobalt);
+  border: 1.5px solid var(--cobalt);
+  font: 600 14.5px/1.2 var(--body);
+}
+.chip b { font: 700 12px/1 var(--body); color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip.top { background: var(--cobalt); color: #fff; }
+.chip.top b { color: #c9cfff; }
+.chips.arrive .chip { animation: pop .32s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: calc(var(--i) * 70ms); }
+
+.quote { display: block; font: 700 clamp(26px, 4vw, 34px)/1.1 var(--display); letter-spacing: -0.03em; margin: 8px 0; }
+.persona {
+  display: block; font: 800 clamp(34px, 5.4vw, 52px)/0.98 var(--display);
+  letter-spacing: -0.04em; font-variation-settings: "wdth" 85;
+  margin: 8px 0 10px; color: var(--cobalt);
+}
+
 footer { max-width: 1120px; margin: 0 auto; padding: 72px 24px 40px; font-size: 13px; color: var(--muted); }
 
 [hidden] { display: none !important; }
@@ -155,7 +177,7 @@ footer { max-width: 1120px; margin: 0 auto; padding: 72px 24px 40px; font-size: 
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.96); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .arrive, .typing span { animation: none; }
+  .arrive, .typing span, .chips.arrive .chip { animation: none; }
 }
 
 @media (max-width: 860px) {

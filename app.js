@@ -1,4 +1,4 @@
-import { normalise, basics, rhythm, streak, manners } from './parse.js';
+import { normalise, basics, rhythm, streak, manners, topics, opener, personality } from './parse.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('en-IN');
@@ -53,7 +53,9 @@ function bars(values, labels, ticks, peak, desc) {
 const big = v => `<span class="big"><mark>${v}</mark></span>`;
 
 // a script of messages: the AI "texts you" your Wrapped
-function script(b, name, r, s, p) {
+const TOPIC_NAMES = { code: 'Code', career: 'Career', writing: 'Writing', travel: 'Travel', food: 'Food', money: 'Money', learning: 'Learning' };
+
+function script(b, name, r, s, p, t, o, me) {
   const ratio = b.userWords ? Math.round(b.aiWords / b.userWords) : 0;
   const avg = b.conversations ? ((b.userMsgs + b.aiMsgs) / b.conversations).toFixed(1) : '0';
   const lines = [
@@ -66,6 +68,19 @@ function script(b, name, r, s, p) {
   if (b.longest) {
     lines.push(['you', 'which chat got out of hand']);
     lines.push(['ai', `"${esc(b.longest.title)}". It went <span class="big"><mark>${fmt(b.longest.messages)}</mark></span>messages deep.`]);
+  }
+
+  if (t.top.length) {
+    lines.push(['you', 'what did we even talk about']);
+    const lead = t.top[0];
+    lines.push(['ai', `Mostly ${TOPIC_NAMES[lead.name].toLowerCase()} stuff. It came up in${big(fmt(lead.count))}${lead.count === 1 ? 'chat' : 'chats'}. Here's your top ${t.top.length === 1 ? 'one' : t.top.length}:`]);
+    lines.push(['chips', t.top.map((x, i) =>
+      `<span class="chip${i === 0 ? ' top' : ''}" style="--i:${i}">${TOPIC_NAMES[x.name]}<b>${fmt(x.count)}</b></span>`).join('')]);
+  }
+
+  if (o) {
+    lines.push(['you', 'do I always start the same way']);
+    lines.push(['ai', `Pretty much. ${plural(o.count, 'chat')} opened with<span class="quote">"${esc(o.phrase)}…"</span>Iconic opener. Never change.`]);
   }
 
   if (r.total) {
@@ -99,6 +114,9 @@ function script(b, name, r, s, p) {
     + `<span class="trio"><span><b>${fmt(p.thanks)}</b>thanks</span><span><b>${fmt(p.sorry)}</b>sorry</span></span>`
     + (politeness === 0 ? 'Not a single one. Noted.' : p.sorry === 0 ? 'Never once said sorry, though. Iconic.' : 'Very well brought up.')]);
 
+  lines.push(['you', 'ok so what kind of AI user am I']);
+  lines.push(['ai', `<span class="badge">Your AI personality</span><span class="persona">${esc(me.label)}</span>${esc(me.why)}`]);
+
   lines.push(['ai', 'Tomorrow this turns into swipeable slides. Yapped is being built in public, one day at a time.']);
   return lines;
 }
@@ -108,6 +126,13 @@ async function play(lines, name) {
   thread.innerHTML = '';
   let lastWho = null;
   for (const [who, html] of lines) {
+    if (who === 'chips') {
+      const row = document.createElement('div');
+      row.className = 'chips arrive';
+      row.innerHTML = html;
+      thread.append(row);
+      continue;
+    }
     if (who !== lastWho) {
       const label = document.createElement('div');
       label.className = 'who' + (who === 'you' ? ' right' : '');
@@ -144,7 +169,8 @@ function run() {
   $('results').hidden = false;
   $('again').hidden = true;
   window.scrollTo({ top: $('results').offsetTop - 20, behavior: reduced ? 'auto' : 'smooth' });
-  play(script(b, name, rhythm(parsed), streak(parsed), manners(parsed)), name);
+  const r = rhythm(parsed), s = streak(parsed), p = manners(parsed), t = topics(parsed);
+  play(script(b, name, r, s, p, t, opener(parsed), personality({ b, r, s, p, t })), name);
 }
 
 $('file').addEventListener('change', e => e.target.files[0] && readFile(e.target.files[0]));

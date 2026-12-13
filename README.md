@@ -2,9 +2,9 @@
 
 **Spotify Wrapped, but for your AI chats.**
 
-Drop in your Claude or ChatGPT export and it texts you back your year of talking to AI, one message at a time. It all runs in your browser, so your chats never leave your device.
+Drop in your Claude or ChatGPT export and it texts you back your year of talking to AI, one message at a time. Impatient? Hit **Skip to the end**. It all runs in your browser, so your chats never leave your device.
 
-![Day 2: busiest hour and day, and the 3am yapper callout](docs/day2.png)
+![Day 3: top topics as reply chips, your usual opener, and your AI personality](docs/day3.png)
 
 ## Use it
 
@@ -25,8 +25,8 @@ Run it locally: `python3 -m http.server` in this folder, then open http://localh
 |---|---|
 | 1 ✅ | Reads Claude and ChatGPT exports, shows your basic counts ([screenshot](docs/day1.png)) |
 | 2 ✅ | Busiest hour and day as little bar charts, longest streak, please/thanks/sorry counts, 3am yapper callout ([screenshot](docs/day2.png)) |
-| 3 | Wrapped-style swipeable slides |
-| 4 | Download a share card |
+| 3 ✅ | Top topics as reply chips, your most-used opening line, an AI personality label, and a Skip to the end button ([screenshot](docs/day3.png)) |
+| 4 | Wrapped-style swipeable slides + a share card to download |
 | 5 | Polish + live on GitHub Pages |
 
 Built by [@SinghRohaan](https://github.com/SinghRohaan), who talks to Claude most of the time. Claude helped build this, fittingly.

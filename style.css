@@ -168,6 +168,21 @@ a { color: inherit; }
   margin: 8px 0 10px; color: var(--cobalt);
 }
 
+/* skip control: floats above the thread while the AI is still "typing" */
+.skip {
+  position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 0; cursor: pointer;
+  background: var(--ink); color: #fff;
+  font: 600 14px/1 var(--body);
+  padding: 13px 18px 13px 20px; border-radius: 999px;
+  box-shadow: 0 12px 30px -12px rgba(23, 21, 31, .55);
+  z-index: 5;
+}
+.skip:hover { background: #2c2938; }
+.results { padding-bottom: 72px; }
+
 footer { max-width: 1120px; margin: 0 auto; padding: 72px 24px 40px; font-size: 13px; color: var(--muted); }
 
 [hidden] { display: none !important; }

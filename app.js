@@ -4,7 +4,6 @@ const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('en-IN');
 const date = d => d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const sleep = ms => new Promise(r => setTimeout(r, reduced ? 0 : ms));
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 let pending = null; // { data, label }
@@ -121,16 +120,52 @@ function script(b, name, r, s, p, t, o, me) {
   return lines;
 }
 
+// ---------- playback: pacing + skip ----------
+let playId = 0;
+let skipping = false;
+let wake = null; // resolves the current pause early when you hit skip
+
+const pause = ms => new Promise(r => {
+  if (reduced || skipping) return r();
+  const t = setTimeout(r, ms);
+  wake = () => { clearTimeout(t); r(); };
+});
+
+// longer messages "take longer to type"; big reveals get a beat to land
+const typingTime = html => Math.min(1300, 550 + html.replace(/<[^>]+>/g, '').length * 5);
+const isReveal = html => /class="(big|chart|persona|quote)/.test(html);
+
+// keep the newest message in view without yanking the page around
+function follow(el) {
+  if (reduced || skipping) return;
+  const bottom = el.getBoundingClientRect().bottom;
+  const room = window.innerHeight - 96; // clear of the skip button
+  if (bottom > room) window.scrollBy({ top: bottom - room, behavior: 'smooth' });
+}
+
+function skip() {
+  skipping = true;
+  $('skip').hidden = true;
+  if (wake) wake();
+}
+
 async function play(lines, name) {
+  const id = ++playId;
+  skipping = false;
   const thread = $('thread');
   thread.innerHTML = '';
+  $('skip').hidden = reduced;
   let lastWho = null;
   for (const [who, html] of lines) {
+    if (id !== playId) return; // a newer run took over
     if (who === 'chips') {
+      await pause(250);
       const row = document.createElement('div');
-      row.className = 'chips arrive';
+      row.className = 'chips' + (skipping ? '' : ' arrive');
       row.innerHTML = html;
       thread.append(row);
+      follow(row);
+      await pause(900);
       continue;
     }
     if (who !== lastWho) {
@@ -140,23 +175,28 @@ async function play(lines, name) {
       thread.append(label);
     }
     lastWho = who;
-    if (who === 'ai') {
+    if (who === 'ai' && !skipping && !reduced) {
       const t = document.createElement('div');
       t.className = 'msg ai typing arrive';
       t.innerHTML = '<span></span><span></span><span></span>';
       thread.append(t);
-      await sleep(750);
+      follow(t);
+      await pause(typingTime(html));
       t.remove();
-    } else {
-      await sleep(350);
+    } else if (who === 'you') {
+      await pause(450);
     }
+    if (id !== playId) return;
     const m = document.createElement('div');
-    m.className = `msg ${who} arrive`;
+    m.className = `msg ${who}` + (skipping ? '' : ' arrive');
     m.innerHTML = html;
     thread.append(m);
-    if (!reduced) m.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    follow(m);
+    if (who === 'ai' && isReveal(html)) await pause(700);
   }
+  $('skip').hidden = true;
   $('again').hidden = false;
+  if (skipping) $('again').scrollIntoView({ block: 'end', behavior: 'auto' });
 }
 
 function run() {
@@ -172,6 +212,8 @@ function run() {
   const r = rhythm(parsed), s = streak(parsed), p = manners(parsed), t = topics(parsed);
   play(script(b, name, r, s, p, t, opener(parsed), personality({ b, r, s, p, t })), name);
 }
+
+$('skip').addEventListener('click', skip);
 
 $('file').addEventListener('change', e => e.target.files[0] && readFile(e.target.files[0]));
 $('send').addEventListener('click', run);
@@ -201,6 +243,7 @@ $('howBtn').addEventListener('click', () => {
 });
 
 $('again').addEventListener('click', () => {
+  playId++;
   pending = null;
   $('file').value = '';
   $('field').textContent = 'Attach or drop your conversations.json';

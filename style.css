@@ -130,6 +130,16 @@ a { color: inherit; }
 }
 .share { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 32px; }
 .share .send { display: inline-flex; align-items: center; gap: 9px; padding: 15px 22px; }
+.ghost {
+  display: inline-flex; align-items: center; gap: 9px; cursor: pointer;
+  background: transparent; color: var(--cobalt); border: 2px solid var(--cobalt);
+  font: 600 15px/1 var(--body); padding: 13px 20px; border-radius: 999px;
+  min-width: 204px; justify-content: center; /* no jump when it says Copied */
+}
+.ghost:hover { background: #e4e7ff; }
+.ghost .i-done, .ghost.done .i-copy { display: none; }
+.ghost.done .i-done { display: block; }
+.ghost.done { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 /* ---------- charts inside a bubble ---------- */
 .msg:has(.chart) { width: 100%; max-width: 440px; }

@@ -160,6 +160,46 @@ $('download').addEventListener('click', async () => {
   a.remove();
 });
 
+// the words that go with the card; links back to wherever this copy of Yapped lives
+function shareText(st) {
+  const here = /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)
+    ? location.origin + location.pathname : 'https://github.com/SinghRohaan/yapped';
+  const stats = st.pair.map(([l, v]) => `${l}: ${v}`).join('. ');
+  return `I sent ${st.name} ${fmt(st.messages)} messages. ${stats}. Apparently I'm "${st.label}".\n\nHow much did you yap at AI? ${here}`;
+}
+
+async function copy(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // older browsers, or no clipboard permission: the old textarea trick
+    const t = document.createElement('textarea');
+    t.value = text;
+    t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(t);
+    t.select();
+    const ok = document.execCommand('copy');
+    t.remove();
+    if (!ok) throw new Error('copy failed');
+  }
+}
+
+let copiedTimer = null;
+$('copy').addEventListener('click', async () => {
+  if (!card) return;
+  const btn = $('copy'), label = btn.querySelector('span');
+  try {
+    await copy(shareText(card.stats));
+    label.textContent = 'Copied';
+    btn.classList.add('done');
+  } catch {
+    label.textContent = "Couldn't copy";
+  }
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => { label.textContent = 'Copy share text'; btn.classList.remove('done'); }, 2200);
+});
+
 // ---------- playback: pacing + skip ----------
 let playId = 0;
 let skipping = false;

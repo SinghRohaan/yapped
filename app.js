@@ -1,4 +1,5 @@
 import { normalise, basics, rhythm, streak, manners, topics, opener, personality } from './parse.js';
+import { drawCard, cardStats, toBlob } from './card.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('en-IN');
@@ -116,9 +117,48 @@ function script(b, name, r, s, p, t, o, me) {
   lines.push(['you', 'ok so what kind of AI user am I']);
   lines.push(['ai', `<span class="badge">Your AI personality</span><span class="persona">${esc(me.label)}</span>${esc(me.why)}`]);
 
-  lines.push(['ai', 'Tomorrow this turns into swipeable slides. Yapped is being built in public, one day at a time.']);
+  lines.push(['you', 'ok send me the receipts']);
+  lines.push(['card', '']);
+  lines.push(['ai', 'Post it, send it to the group chat, deny everything.']);
   return lines;
 }
+
+// ---------- share card ----------
+let card = null; // { stats, blob, url }
+
+// the card arrives like a photo the AI texted you
+function cardBubble(still) {
+  const m = document.createElement('div');
+  m.className = 'msg ai photo' + (still ? '' : ' arrive');
+  const img = new Image();
+  img.alt = `Your Yapped card: ${fmt(card.stats.messages)} messages, ${card.stats.pair.map(([l, v]) => `${l.toLowerCase()} ${v}`).join(', ')}, and your AI personality, ${card.stats.label}.`;
+  img.width = 1080; img.height = 1350;
+  m.append(img);
+  card.ready.then(() => { img.src = card.url; });
+  return m;
+}
+
+async function makeCard(stats) {
+  if (card?.url) URL.revokeObjectURL(card.url);
+  card = { stats };
+  card.ready = (async () => {
+    const canvas = document.createElement('canvas');
+    await drawCard(canvas, stats);
+    card.blob = await toBlob(canvas);
+    card.url = URL.createObjectURL(card.blob);
+  })();
+}
+
+$('download').addEventListener('click', async () => {
+  if (!card) return;
+  await card.ready;
+  const a = document.createElement('a');
+  a.href = card.url;
+  a.download = `yapped-${card.stats.year}.png`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+});
 
 // ---------- playback: pacing + skip ----------
 let playId = 0;
@@ -168,13 +208,22 @@ async function play(lines, name) {
       await pause(900);
       continue;
     }
-    if (who !== lastWho) {
+    const speaker = who === 'card' ? 'ai' : who; // the card is a photo the AI sends
+    if (speaker !== lastWho) {
       const label = document.createElement('div');
-      label.className = 'who' + (who === 'you' ? ' right' : '');
-      label.textContent = who === 'you' ? 'You' : name;
+      label.className = 'who' + (speaker === 'you' ? ' right' : '');
+      label.textContent = speaker === 'you' ? 'You' : name;
       thread.append(label);
     }
-    lastWho = who;
+    lastWho = speaker;
+    if (who === 'card') {
+      await pause(600);
+      const m = cardBubble(skipping);
+      thread.append(m);
+      follow(m);
+      await pause(700);
+      continue;
+    }
     if (who === 'ai' && !skipping && !reduced) {
       const t = document.createElement('div');
       t.className = 'msg ai typing arrive';
@@ -196,7 +245,8 @@ async function play(lines, name) {
   }
   $('skip').hidden = true;
   $('again').hidden = false;
-  if (skipping) $('again').scrollIntoView({ block: 'end', behavior: 'auto' });
+  $('share').hidden = false;
+  if (skipping) $('share').scrollIntoView({ block: 'end', behavior: 'auto' });
 }
 
 function run() {
@@ -208,9 +258,12 @@ function run() {
   $('start').hidden = true;
   $('results').hidden = false;
   $('again').hidden = true;
+  $('share').hidden = true;
   window.scrollTo({ top: $('results').offsetTop - 20, behavior: reduced ? 'auto' : 'smooth' });
   const r = rhythm(parsed), s = streak(parsed), p = manners(parsed), t = topics(parsed);
-  play(script(b, name, r, s, p, t, opener(parsed), personality({ b, r, s, p, t })), name);
+  const me = personality({ b, r, s, p, t });
+  makeCard(cardStats({ b, r, s, me, name }));
+  play(script(b, name, r, s, p, t, opener(parsed), me), name);
 }
 
 $('skip').addEventListener('click', skip);

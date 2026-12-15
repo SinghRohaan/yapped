@@ -225,7 +225,6 @@ function follow(el) {
 
 function skip() {
   skipping = true;
-  $('skip').hidden = true;
   if (wake) wake();
 }
 
@@ -267,6 +266,7 @@ async function play(lines, name) {
     if (who === 'ai' && !skipping && !reduced) {
       const t = document.createElement('div');
       t.className = 'msg ai typing arrive';
+      t.setAttribute('aria-hidden', 'true');
       t.innerHTML = '<span></span><span></span><span></span>';
       thread.append(t);
       follow(t);
@@ -283,9 +283,12 @@ async function play(lines, name) {
     follow(m);
     if (who === 'ai' && isReveal(html)) await pause(700);
   }
-  $('skip').hidden = true;
+  // the skip button is about to vanish; hand its focus to the next useful thing
+  const hadFocus = document.activeElement === $('skip');
   $('again').hidden = false;
   $('share').hidden = false;
+  if (hadFocus) $('download').focus({ preventScroll: true });
+  $('skip').hidden = true;
   if (skipping) $('share').scrollIntoView({ block: 'end', behavior: 'auto' });
 }
 
@@ -297,6 +300,7 @@ function run() {
   $('resultsHead').textContent = `${pending.label || name + ' export'}, ${date(b.first)} to ${date(b.last)}`;
   $('start').hidden = true;
   $('results').hidden = false;
+  $('resultsHead').focus({ preventScroll: true }); // the button you pressed is gone now
   $('again').hidden = true;
   $('share').hidden = true;
   window.scrollTo({ top: $('results').offsetTop - 20, behavior: reduced ? 'auto' : 'smooth' });
@@ -344,5 +348,6 @@ $('again').addEventListener('click', () => {
   $('send').disabled = true;
   $('results').hidden = true;
   $('start').hidden = false;
+  $('file').focus({ preventScroll: true });
   window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
 });

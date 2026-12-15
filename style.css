@@ -22,14 +22,16 @@ body {
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--cobalt); outline-offset: 3px; border-radius: 6px; }
 
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* ---------- top bar ---------- */
 .bar {
   max-width: 1120px; margin: 0 auto; padding: 22px 24px;
   display: flex; justify-content: space-between; align-items: center;
 }
-.logo { font: 800 22px/1 var(--display); letter-spacing: -0.03em; text-decoration: none; }
+.logo { font: 800 22px/1 var(--display); letter-spacing: -0.03em; text-decoration: none; padding: 11px 0; }
 .logo i { font-style: normal; color: var(--cobalt); }
-.bar nav a { font-size: 14px; color: var(--muted); text-decoration: none; }
+.bar nav a { display: block; padding: 11px 0; font-size: 14px; color: var(--muted); text-decoration: none; }
 .bar nav a:hover { color: var(--ink); }
 
 /* ---------- hero ---------- */
@@ -83,6 +85,7 @@ a { color: inherit; }
 /* ---------- composer (upload) ---------- */
 .composer-wrap { max-width: 1120px; margin: 0 auto; padding: 40px 24px 0; }
 .composer {
+  position: relative;
   display: flex; align-items: center; gap: 12px;
   background: var(--bubble);
   border: 2px solid transparent;
@@ -97,18 +100,20 @@ a { color: inherit; }
   display: grid; place-items: center; background: var(--paper); cursor: pointer;
 }
 .attach:hover { background: #e4e5ec; }
-.composer .field { flex: 1; min-width: 0; color: var(--muted); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the real file input is visually hidden, so the paperclip wears its focus ring */
+#file:focus-visible + .attach { outline: 3px solid var(--cobalt); outline-offset: 3px; }
+.composer .field { flex: 1; line-height: 44px; cursor: pointer; min-width: 0; color: var(--muted); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .composer .field.has { color: var(--ink); font-weight: 600; }
 .send {
   flex: none; border: 0; cursor: pointer;
   background: var(--cobalt); color: #fff;
   font: 600 15px/1 var(--body);
-  padding: 14px 22px; border-radius: 999px;
+  padding: 15px 22px; border-radius: 999px;
 }
 .send:hover { background: var(--cobalt-deep); }
-.send:disabled { background: #b8bdd9; cursor: not-allowed; }
-.below { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 14px 18px 0; font-size: 14px; color: var(--muted); }
-.linkish { background: none; border: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.send:disabled { background: #c9cfff; color: var(--ink); cursor: not-allowed; }
+.below { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 4px 18px 0; font-size: 14px; color: var(--muted); }
+.linkish { min-height: 44px; background: none; border: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .help { max-width: 1120px; margin: 0 auto; padding: 0 42px; }
 .help ol { margin: 12px 0 0 18px; font-size: 14px; color: var(--muted); }
 .help li + li { margin-top: 4px; }
@@ -118,8 +123,9 @@ a { color: inherit; }
 .results { max-width: 620px; margin: 0 auto; padding: 32px 24px 0; }
 .results .thread { gap: 8px; }
 .results .msg { font-size: 16.5px; }
-.results-head { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 20px; }
-.again { display: block; margin: 22px auto 0; font-size: 14px; color: var(--muted); }
+.results-head { text-align: center; color: var(--muted); font-size: 13px; font-weight: 400; margin-bottom: 20px; }
+.results-head:focus { outline: none; } /* focused by script, not a control */
+.again { display: block; margin: 12px auto 0; font-size: 14px; color: var(--muted); }
 
 /* ---------- share card ---------- */
 /* the card shows up in the thread like a photo the AI sent you */
@@ -178,7 +184,7 @@ a { color: inherit; }
 }
 .chip b { font: 700 12px/1 var(--body); color: var(--muted); font-variant-numeric: tabular-nums; }
 .chip.top { background: var(--cobalt); color: #fff; }
-.chip.top b { color: #c9cfff; }
+.chip.top b { color: #fff; }
 .chips.arrive .chip { animation: pop .32s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: calc(var(--i) * 70ms); }
 
 .quote { display: block; font: 700 clamp(26px, 4vw, 34px)/1.1 var(--display); letter-spacing: -0.03em; margin: 8px 0; }
@@ -204,6 +210,7 @@ a { color: inherit; }
 .results { padding-bottom: 72px; }
 
 footer { max-width: 1120px; margin: 0 auto; padding: 72px 24px 40px; font-size: 13px; color: var(--muted); }
+footer a { padding: 14px 0; }
 
 [hidden] { display: none !important; }
 
@@ -213,6 +220,13 @@ footer { max-width: 1120px; margin: 0 auto; padding: 72px 24px 40px; font-size: 
 
 @media (prefers-reduced-motion: reduce) {
   .arrive, .typing span, .chips.arrive .chip { animation: none; }
+}
+
+/* Windows high contrast drops backgrounds, and the bars are nothing but background */
+@media (forced-colors: active) {
+  .col { background: CanvasText; }
+  .col.peak { background: Highlight; }
+  .msg, .composer { border: 1px solid CanvasText; }
 }
 
 @media (max-width: 860px) {
@@ -225,7 +239,8 @@ footer { max-width: 1120px; margin: 0 auto; padding: 72px 24px 40px; font-size: 
   .hero h1 { font-size: 44px; }
   .hero p { font-size: 16px; margin-top: 16px; }
   .composer-wrap { padding-top: 28px; }
-  .send { padding: 14px 16px; }
+  .send { padding: 15px 16px; }
+  .skip { padding: 15px 18px 15px 20px; }
   .send .long { display: none; }
   .composer .field { font-size: 15px; }
   .msg { max-width: 90%; }

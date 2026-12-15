@@ -53,14 +53,14 @@
     </div>
   </section>
 
-  <section id="start">
+  <section id="start" aria-label="Upload your export">
     <div class="composer-wrap">
       <div class="composer" id="composer">
-        <label class="attach" for="file" title="Attach conversations.json" aria-label="Attach conversations.json">
+        <input class="sr-only" type="file" id="file" accept=".json,application/json" aria-label="Attach conversations.json" aria-describedby="field err" />
+        <label class="attach" for="file" title="Attach conversations.json">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 11.5 12.6 20a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6L15 7.3"/></svg>
         </label>
-        <input type="file" id="file" accept=".json,application/json" hidden />
-        <span class="field" id="field">Attach or drop your conversations.json</span>
+        <label class="field" for="file" id="field" aria-live="polite">Attach or drop your conversations.json</label>
         <button class="send" id="send" disabled><span class="long">Get my </span>Wrapped</button>
       </div>
       <div class="below">
@@ -77,9 +77,9 @@
     </div>
   </section>
 
-  <section class="results" id="results" hidden aria-live="polite">
-    <p class="results-head" id="resultsHead"></p>
-    <div class="thread" id="thread"></div>
+  <section class="results" id="results" hidden aria-labelledby="resultsHead">
+    <h2 class="results-head" id="resultsHead" tabindex="-1"></h2>
+    <div class="thread" id="thread" role="log" aria-label="Your year in messages"></div>
     <div class="share" id="share" hidden>
       <button class="send" id="download">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>

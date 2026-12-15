@@ -118,6 +118,9 @@ a { color: inherit; }
 .help ol { margin: 12px 0 0 18px; font-size: 14px; color: var(--muted); }
 .help li + li { margin-top: 4px; }
 .err { margin: 14px 18px 0; color: #c0262d; font-size: 14px; font-weight: 600; }
+.err.nojs { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+#shareErr { text-align: center; white-space: pre-line; user-select: text; overflow-wrap: anywhere; }
+.composer .narrow { display: none; }
 
 /* ---------- results ---------- */
 .results { max-width: 620px; margin: 0 auto; padding: 32px 24px 0; }
@@ -241,7 +244,8 @@ footer a { padding: 14px 0; }
   .composer-wrap { padding-top: 28px; }
   .send { padding: 15px 16px; }
   .skip { padding: 15px 18px 15px 20px; }
-  .send .long { display: none; }
+  .send .long, .composer .wide { display: none; }
+  .composer .narrow { display: inline; }
   .composer .field { font-size: 15px; }
   .msg { max-width: 90%; }
 }

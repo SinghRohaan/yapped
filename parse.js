@@ -1,9 +1,13 @@
 // Turns a Claude or ChatGPT `conversations.json` export into one flat shape:
 // [{ title, created, messages: [{ role: 'user' | 'ai', text, time }] }]
 
+// An error whose message is written for the person, not the console
+export class ExportError extends Error {}
+
 export function detectSource(data) {
   if (!Array.isArray(data) || data.length === 0) return null;
   const first = data[0];
+  if (!first || typeof first !== 'object') return null;
   if (Array.isArray(first.chat_messages)) return 'claude';
   if (first.mapping && typeof first.mapping === 'object') return 'chatgpt';
   return null;
@@ -50,7 +54,9 @@ export function normalise(data) {
   const source = detectSource(data);
   if (source === 'claude') return { source, convos: fromClaude(data) };
   if (source === 'chatgpt') return { source, convos: fromChatGPT(data) };
-  throw new Error("That doesn't look like a Claude or ChatGPT conversations.json export.");
+  if (Array.isArray(data) && data.length === 0)
+    throw new ExportError("This export has no chats in it. Check you exported from the account you actually chat on, then export again.");
+  throw new ExportError("This isn't a Claude or ChatGPT chat export. Look for the file named conversations.json in the folder you unzipped.");
 }
 
 const words = s => (s.match(/\S+/g) || []).length;

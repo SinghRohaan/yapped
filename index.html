@@ -34,6 +34,7 @@
 </header>
 
 <main>
+  <noscript><p class="err nojs">Yapped needs JavaScript to read your export. Turn it on for this page, then refresh.</p></noscript>
   <section class="hero">
     <div>
       <h1>How much did you yap at AI this year?</h1>
@@ -60,7 +61,7 @@
         <label class="attach" for="file" title="Attach conversations.json">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 11.5 12.6 20a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6L15 7.3"/></svg>
         </label>
-        <label class="field" for="file" id="field" aria-live="polite">Attach or drop your conversations.json</label>
+        <label class="field" for="file" id="field" aria-live="polite"><span class="wide">Attach or drop your conversations.json</span><span class="narrow">Add your file</span></label>
         <button class="send" id="send" disabled><span class="long">Get my </span>Wrapped</button>
       </div>
       <div class="below">
@@ -71,8 +72,8 @@
     </div>
     <div class="help" id="how" hidden>
       <ol>
-        <li><b>Claude:</b> Settings → Privacy → Export data. You'll get an email; unzip the download and use <code>conversations.json</code>.</li>
-        <li><b>ChatGPT:</b> Settings → Data controls → Export data. Unzip it and use <code>conversations.json</code>.</li>
+        <li><b>Claude:</b> Settings → Privacy → Export data. Claude emails you a download link. Unzip it and add <code>conversations.json</code>.</li>
+        <li><b>ChatGPT:</b> Settings → Data controls → Export data. ChatGPT emails you a download link. Unzip it and add <code>conversations.json</code>.</li>
       </ol>
     </div>
   </section>
@@ -89,6 +90,7 @@
         <svg class="i-done" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
         <span role="status" aria-live="polite">Copy share text</span></button>
     </div>
+    <p class="err" id="shareErr" role="alert" hidden></p>
     <button class="linkish again" id="again" hidden>Try another file</button>
     <button class="skip" id="skip" hidden>Skip to the end
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 5l6 6 6-6M6 13l6 6 6-6"/></svg></button>

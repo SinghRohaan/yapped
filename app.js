@@ -1,4 +1,4 @@
-import { normalise, basics, rhythm, streak, manners, topics, opener, personality } from './parse.js';
+import { ExportError, normalise, basics, rhythm, streak, manners, topics, opener, personality } from './parse.js';
 import { drawCard, cardStats, toBlob } from './card.js';
 
 const $ = id => document.getElementById(id);
@@ -8,6 +8,15 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 let pending = null; // { data, label }
+const emptyField = $('field').innerHTML;
+
+function clearFile() {
+  pending = null;
+  $('file').value = ''; // so picking the same file again still counts as a change
+  $('field').innerHTML = emptyField;
+  $('field').classList.remove('has');
+  $('send').disabled = true;
+}
 
 function setFile(name, data, label) {
   pending = { data, label };
@@ -22,13 +31,28 @@ function fail(msg) {
   $('err').hidden = false;
 }
 
+// say what went wrong, then what to do about it
+function explain(e, f) {
+  if (e instanceof ExportError) return e.message;
+  if (e instanceof SyntaxError) return `${f.name} is damaged or only partly downloaded. Download your export again, unzip it and add conversations.json.`;
+  return `Your browser couldn't open ${f.name}. Move it out of any zip or cloud folder, or try on a computer if it's a very big export.`;
+}
+
 async function readFile(f) {
+  clearFile();
+  $('err').hidden = true;
+  if (/\.zip$/i.test(f.name)) return fail(`${f.name} is still zipped. Unzip it first, then add the conversations.json inside.`);
+  if (!/\.json$/i.test(f.name)) return fail(`${f.name} isn't the right file. Add conversations.json from your unzipped export.`);
+  $('field').textContent = `Reading ${f.name}…`;
   try {
     const data = JSON.parse(await f.text());
-    normalise(data); // validate early so the error shows in the composer
+    const { convos } = normalise(data); // validate early so the error shows in the composer
+    if (!convos.some(c => c.messages.some(m => m.role === 'user')))
+      throw new ExportError("This export has chats, but no messages from you. Export again from the account you chat on.");
     setFile(f.name, data);
   } catch (e) {
-    fail(e instanceof SyntaxError ? `${f.name} isn't valid JSON. Use the conversations.json file from your export.` : e.message);
+    clearFile();
+    fail(explain(e, f));
   }
 }
 
@@ -134,7 +158,7 @@ function cardBubble(still) {
   img.alt = `Your Yapped card: ${fmt(card.stats.messages)} messages, ${card.stats.pair.map(([l, v]) => `${l.toLowerCase()} ${v}`).join(', ')}, and your AI personality, ${card.stats.label}.`;
   img.width = 1080; img.height = 1350;
   m.append(img);
-  card.ready.then(() => { img.src = card.url; });
+  card.ready.then(() => { img.src = card.url; }, () => m.replaceChildren("I couldn't draw your card in this browser. Update it or try Chrome, or just screenshot this chat."));
   return m;
 }
 
@@ -151,7 +175,11 @@ async function makeCard(stats) {
 
 $('download').addEventListener('click', async () => {
   if (!card) return;
-  await card.ready;
+  try {
+    await card.ready;
+  } catch {
+    return shareFail("There's no card to download. Update your browser or try Chrome, or just screenshot this chat.");
+  }
   const a = document.createElement('a');
   a.href = card.url;
   a.download = `yapped-${card.stats.year}.png`;
@@ -159,6 +187,11 @@ $('download').addEventListener('click', async () => {
   a.click();
   a.remove();
 });
+
+function shareFail(msg) {
+  $('shareErr').textContent = msg;
+  $('shareErr').hidden = false;
+}
 
 // the words that go with the card; links back to wherever this copy of Yapped lives
 function shareText(st) {
@@ -193,8 +226,10 @@ $('copy').addEventListener('click', async () => {
     await copy(shareText(card.stats));
     label.textContent = 'Copied';
     btn.classList.add('done');
+    $('shareErr').hidden = true;
   } catch {
     label.textContent = "Couldn't copy";
+    shareFail(`Your browser blocked copying. Select this and copy it yourself:\n\n${shareText(card.stats)}`);
   }
   clearTimeout(copiedTimer);
   copiedTimer = setTimeout(() => { label.textContent = 'Copy share text'; btn.classList.remove('done'); }, 2200);
@@ -297,12 +332,14 @@ function run() {
   const parsed = normalise(pending.data);
   const b = basics(parsed);
   const name = parsed.source === 'claude' ? 'Claude' : 'ChatGPT';
-  $('resultsHead').textContent = `${pending.label || name + ' export'}, ${date(b.first)} to ${date(b.last)}`;
+  const title = pending.label || name + ' export';
+  $('resultsHead').textContent = b.first ? `${title}, ${date(b.first)} to ${date(b.last)}` : title;
   $('start').hidden = true;
   $('results').hidden = false;
   $('resultsHead').focus({ preventScroll: true }); // the button you pressed is gone now
   $('again').hidden = true;
   $('share').hidden = true;
+  $('shareErr').hidden = true;
   window.scrollTo({ top: $('results').offsetTop - 20, behavior: reduced ? 'auto' : 'smooth' });
   const r = rhythm(parsed), s = streak(parsed), p = manners(parsed), t = topics(parsed);
   const me = personality({ b, r, s, p, t });
@@ -325,11 +362,13 @@ document.addEventListener('drop', e => { e.preventDefault(); if (!$('start').hid
 
 $('sample').addEventListener('click', async () => {
   try {
-    const data = await (await fetch('sample/conversations.json')).json();
+    const res = await fetch('sample/conversations.json');
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
     setFile('sample-chats.json (made-up data)', data, 'Sample chats');
     run();
   } catch {
-    fail("Couldn't load the sample. Refresh the page and try again.");
+    fail("The sample chats didn't load. Check your connection, then press the button again.");
   }
 });
 
@@ -341,11 +380,7 @@ $('howBtn').addEventListener('click', () => {
 
 $('again').addEventListener('click', () => {
   playId++;
-  pending = null;
-  $('file').value = '';
-  $('field').textContent = 'Attach or drop your conversations.json';
-  $('field').classList.remove('has');
-  $('send').disabled = true;
+  clearFile();
   $('results').hidden = true;
   $('start').hidden = false;
   $('file').focus({ preventScroll: true });

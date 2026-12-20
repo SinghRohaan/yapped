@@ -69,3 +69,8 @@ The whole product is a chat thread, so the design only has chat parts: blue bubb
 ---
 
 Not affiliated with Spotify, Anthropic or OpenAI. Built by [@SinghRohaan](https://github.com/SinghRohaan), who talks to Claude most of the time.
+
+<p align="center">
+  <img src="docs/pigeon.gif" width="78" alt="A pixel pigeon wearing an intern badge" /><br>
+  <sub>Reviewed by the pigeon. His AI personality came back as "Coo".</sub>
+</p>
